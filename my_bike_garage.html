@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17231f">
+<title>My Bike Garage</title>
+<style>
+:root{--bg:#f3f5f3;--card:#fff;--ink:#18231f;--muted:#68756f;--line:#dce3de;--accent:#245b45;--soft:#e8f0eb;--danger:#a33b32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#17231f;color:white;padding:22px 18px 18px}header .inner,main{max-width:900px;margin:auto}
+.kicker{font-size:11px;letter-spacing:.14em;color:#b9c9c0}h1{font-size:24px;margin:5px 0 3px}header p{margin:0;color:#cbd7d0;font-size:13px}
+main{padding:16px; padding-bottom:50px}.tabs{display:flex;gap:8px;margin:0 0 16px}
+button,.button{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:650;background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--accent)}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button.danger{background:#f8e9e7;color:var(--danger)}
+.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#fff}.tabs button:not(.active){background:#e4eae5;color:#526159}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #18231f08}
+h2{font-size:17px;margin:0 0 13px}.muted{color:var(--muted);font-size:12px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+label{display:block;font-size:12px;font-weight:650;color:#536159;margin:0 0 5px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:15px}
+textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field.full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.bike-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.bike{border:1px solid var(--line);border-radius:12px;padding:13px}.bike strong{display:block;font-size:16px}.bike .meta{font-size:12px;color:var(--muted);margin:4px 0 10px}
+.stat{background:var(--soft);padding:12px;border-radius:10px;min-width:130px;flex:1}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:20px}
+.taskgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.task{display:flex;align-items:center;gap:8px;background:#f7f9f7;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px}.task input{width:auto;accent-color:var(--accent)}
+.record{border-left:4px solid var(--accent)}.record h3{font-size:15px;margin:0}.record .km{font-weight:750;font-size:18px;margin:5px 0}.chips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.chip{font-size:11px;background:var(--soft);color:var(--accent);border-radius:20px;padding:4px 8px}
+.empty{text-align:center;padding:25px 12px;color:var(--muted);font-size:13px}.hidden{display:none!important}.notice{background:#fff8df;border:1px solid #eadca8;border-radius:10px;padding:11px;font-size:12px;color:#6e5b1e;line-height:1.6}
+footer{font-size:11px;color:var(--muted);text-align:center;padding:15px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tabs button{padding:10px 6px;font-size:12px}.taskgrid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div class="kicker">MOTORCYCLE MAINTENANCE LOG</div><h1>🏍 My Bike Garage</h1><p>愛車のメンテナンスを、かんたん記録。</p></div></header>
+<main>
+  <div class="tabs">
+    <button class="active" data-tab="records">メンテナンス記録</button>
+    <button data-tab="bikes">バイク管理</button>
+    <button data-tab="backup">バックアップ</button>
+  </div>
+
+  <section id="records">
+    <div class="panel">
+      <div class="row between"><h2>メンテナンスを記録</h2><span class="muted">新しい記録を追加</span></div>
+      <form id="recordForm">
+        <input type="hidden" id="recordId">
+        <div class="grid">
+          <div class="field full"><label for="recordBike">バイク</label><select id="recordBike" required></select></div>
+          <div class="field"><label for="recordDate">作業日</label><input id="recordDate" type="date" required></div>
+          <div class="field"><label for="recordKm">走行距離（km）</label><input id="recordKm" type="number" min="0" step="1" placeholder="例：12580" required></div>
+          <div class="field full"><label>作業項目（複数選択可）</label><div class="taskgrid" id="taskChoices"></div></div>
+          <div class="field full"><label for="recordComment">コメント</label><textarea id="recordComment" placeholder="使用したオイル、気付いたこと、次回交換のメモなど"></textarea></div>
+        </div>
+        <div class="actions"><button type="submit" id="saveRecord">記録を保存</button><button type="button" class="secondary hidden" id="cancelEdit">編集をキャンセル</button></div>
+      </form>
+    </div>
+    <div class="row between" style="margin:18px 2px 10px"><h2 style="margin:0">記録一覧</h2><span class="muted" id="recordCount"></span></div>
+    <div class="panel">
+      <div class="grid">
+        <div><label for="filterBike">バイクで絞り込み</label><select id="filterBike"></select></div>
+        <div><label for="filterTask">作業項目で絞り込み</label><select id="filterTask"><option value="">すべての作業</option></select></div>
+      </div>
+    </div>
+    <div id="recordList"></div>
+  </section>
+
+  <section id="bikes" class="hidden">
+    <div class="panel">
+      <h2>バイクを登録</h2>
+      <form id="bikeForm">
+        <input type="hidden" id="bikeId">
+        <div class="grid">
+          <div><label for="bikeName">車種・呼び名 *</label><input id="bikeName" placeholder="例：CT125 ハンターカブ" required></div>
+          <div><label for="bikeMaker">メーカー</label><input id="bikeMaker" placeholder="例：Honda"></div>
+          <div><label for="bikeCc">排気量（cc）</label><input id="bikeCc" type="number" min="0" placeholder="例：125"></div>
+          <div><label for="bikeCurrentKm">現在の走行距離（km）</label><input id="bikeCurrentKm" type="number" min="0" placeholder="例：12580"></div>
+          <div class="field full"><label for="bikeMemo">メモ</label><textarea id="bikeMemo" placeholder="年式、型式、車体番号の一部など（任意）"></textarea></div>
+        </div>
+        <div class="actions"><button type="submit" id="saveBike">バイクを登録</button><button type="button" class="secondary hidden" id="cancelBikeEdit">編集をキャンセル</button></div>
+      </form>
+    </div>
+    <h2>登録済みのバイク</h2><div id="bikeList" class="bike-list"></div>
+  </section>
+
+  <section id="backup" class="hidden">
+    <div class="panel">
+      <h2>データのバックアップ・復元</h2>
+      <p class="muted">この端末・このブラウザ内にデータを保存します。機種変更やPCへの移行時は、バックアップファイルを使ってください。</p>
+      <div class="actions"><button id="exportBtn">バックアップを書き出す</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept="application/json,.json" class="hidden"></div>
+      <p class="notice">注意：ブラウザのデータ消去や端末の故障で記録が失われる場合があります。定期的にバックアップを保存してください。読み込みを行うと、現在のデータはバックアップ内容に置き換わります。</p>
+    </div>
+    <div class="panel"><h2>保存について</h2><p class="muted">iPhoneとPCは別々に保存されます。両方で同じ記録を使う場合は、一方で書き出したJSONファイルを、もう一方で読み込んでください。</p></div>
+  </section>
+  <footer>My Bike Garage · データはこのブラウザ内に保存されます</footer>
+</main>
+<script>
+(()=>{
+const KEY='myBikeGarage_v1';
+const TASKS=['エンジンオイル交換','オイルフィルター交換','チェーン清掃','チェーン注油','チェーン調整','タイヤ空気圧チェック','タイヤ点検','ブレーキ点検','ブレーキフルード交換','冷却水点検・交換','バッテリー点検','プラグ交換','エアフィルター清掃・交換','洗車','その他'];
+let data={bikes:[],records:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&Array.isArray(x.bikes)&&Array.isArray(x.records))data=x;}catch(e){}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function options(el,items,first){el.innerHTML=(first||'')+items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('')}
+function renderSelectors(){
+ const bikeOpts=data.bikes.map(b=>({value:b.id,label:b.name}));
+ options($('recordBike'),bikeOpts,'<option value="">選択してください</option>');
+ options($('filterBike'),bikeOpts,'<option value="">すべてのバイク</option>');
+ options($('filterTask'),TASKS.map(t=>({value:t,label:t})),'<option value="">すべての作業</option>');
+}
+function renderTasks(selected=[]){$('taskChoices').innerHTML=TASKS.map(t=>`<label class="task"><input type="checkbox" value="${esc(t)}" ${selected.includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}
+function renderBikes(){
+ $('bikeList').innerHTML=data.bikes.length?data.bikes.map(b=>{
+ const latest=data.records.filter(r=>r.bikeId===b.id).sort((a,c)=>c.date.localeCompare(a.date))[0];
+ const km=b.currentKm!==''?Number(b.currentKm).toLocaleString()+' km':'未設定';
+ return `<div class="bike"><strong>${esc(b.name)}</strong><div class="meta">${esc([b.maker,b.cc?b.cc+'cc':''].filter(Boolean).join(' / '))}</div><div class="row between"><span class="muted">現在の距離</span><b>${km}</b></div>${b.memo?`<p class="muted">${esc(b.memo)}</p>`:''}<div class="actions"><button class="secondary" data-edit-bike="${b.id}">編集</button><button class="danger" data-delete-bike="${b.id}">削除</button></div></div>`;
+ }).join(''):'<div class="empty">まだバイクが登録されていません。</div>';
+}
+function renderRecords(){
+ const bikeId=$('filterBike').value,task=$('filterTask').value;
+ const list=data.records.filter(r=>(!bikeId||r.bikeId===bikeId)&&(!task||(r.tasks||[]).includes(task))).sort((a,b)=>b.date.localeCompare(a.date)||b.km-a.km);
+ $('recordCount').textContent=`${list.length}件`;
+ $('recordList').innerHTML=list.length?list.map(r=>{
+ const bike=data.bikes.find(b=>b.id===r.bikeId);
+ return `<article class="card record"><div class="row between"><h3>${esc(r.date)} · ${esc(bike?.name||'登録なし')}</h3><span class="muted">${r.tasks?.length||0}項目</span></div><div class="km">${Number(r.km).toLocaleString()} km</div><div class="chips">${(r.tasks||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>${r.comment?`<p style="font-size:13px;line-height:1.6;margin:8px 0">${esc(r.comment).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="secondary" data-edit-record="${r.id}">編集</button><button class="danger" data-delete-record="${r.id}">削除</button></div></article>`;
+ }).join(''):'<div class="empty">該当する記録はありません。<br>最初のメンテナンスを記録してみましょう。</div>';
+}
+function render(){renderSelectors();renderTasks();renderBikes();renderRecords();$('recordForm').querySelector('button[type=submit]').disabled=!data.bikes.length;}
+function resetRecord(){ $('recordForm').reset();$('recordId').value='';$('recordDate').value=today();renderTasks();$('saveRecord').textContent='記録を保存';$('cancelEdit').classList.add('hidden');}
+function resetBike(){ $('bikeForm').reset();$('bikeId').value='';$('saveBike').textContent='バイクを登録';$('cancelBikeEdit').classList.add('hidden');}
+document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===btn));
+ ['records','bikes','backup'].forEach(id=>$(id).classList.toggle('hidden',id!==btn.dataset.tab));
+}));
+$('bikeForm').addEventListener('submit',e=>{
+ e.preventDefault();const id=$('bikeId').value;
+ const b={id:id||uid(),name:$('bikeName').value.trim(),maker:$('bikeMaker').value.trim(),cc:$('bikeCc').value,currentKm:$('bikeCurrentKm').value,memo:$('bikeMemo').value.trim()};
+ if(!b.name)return;
+ if(id)data.bikes=data.bikes.map(x=>x.id===id?b:x);else data.bikes.push(b);
+ save();resetBike();render();
+});
+$('recordForm').addEventListener('submit',e=>{
+ e.preventDefault();const id=$('recordId').value;
+ const tasks=[...$('taskChoices').querySelectorAll('input:checked')].map(x=>x.value);
+ const r={id:id||uid(),bikeId:$('recordBike').value,date:$('recordDate').value,km:Number($('recordKm').value),tasks,comment:$('recordComment').value.trim()};
+ if(!r.bikeId||!r.date||!Number.isFinite(r.km))return;
+ if(id)data.records=data.records.map(x=>x.id===id?r:x);else data.records.push(r);
+ const bike=data.bikes.find(x=>x.id===r.bikeId);
+ if(bike&&(!bike.currentKm||Number(bike.currentKm)<r.km))bike.currentKm=String(r.km);
+ save();resetRecord();render();
+});
+$('cancelEdit').onclick=resetRecord;$('cancelBikeEdit').onclick=resetBike;
+$('filterBike').onchange=renderRecords;$('filterTask').onchange=renderRecords;
+$('bikeList').addEventListener('click',e=>{
+ const edit=e.target.dataset.editBike,del=e.target.dataset.deleteBike;
+ if(edit){const b=data.bikes.find(x=>x.id===edit);if(!b)return;$('bikeId').value=b.id;$('bikeName').value=b.name;$('bikeMaker').value=b.maker;$('bikeCc').value=b.cc;$('bikeCurrentKm').value=b.currentKm;$('bikeMemo').value=b.memo;$('saveBike').textContent='変更を保存';$('cancelBikeEdit').classList.remove('hidden');}
+ if(del){const b=data.bikes.find(x=>x.id===del);if(!b)return;if(confirm(`「${b.name}」と、このバイクのメンテナンス記録をすべて削除しますか？`)){data.bikes=data.bikes.filter(x=>x.id!==del);data.records=data.records.filter(x=>x.bikeId!==del);save();render();}}
+});
+$('recordList').addEventListener('click',e=>{
+ const edit=e.target.dataset.editRecord,del=e.target.dataset.deleteRecord;
+ if(edit){const r=data.records.find(x=>x.id===edit);if(!r)return;$('recordId').value=r.id;$('recordBike').value=r.bikeId;$('recordDate').value=r.date;$('recordKm').value=r.km;$('recordComment').value=r.comment||'';renderTasks(r.tasks||[]);$('saveRecord').textContent='変更を保存';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+ if(del&&confirm('このメンテナンス記録を削除しますか？')){data.records=data.records.filter(x=>x.id!==del);save();render();}
+});
+$('exportBtn').onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:'My Bike Garage',version:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`my-bike-garage-${today()}.json`;a.click();URL.revokeObjectURL(url);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const x=JSON.parse(await f.text());if(!Array.isArray(x.bikes)||!Array.isArray(x.records))throw Error();
+ if(!confirm('現在のデータをバックアップ内容に置き換えます。よろしいですか？'))return;
+ data={bikes:x.bikes,records:x.records};save();render();alert('バックアップを復元しました。');
+ }catch(err){alert('ファイルを読み込めませんでした。有効なバックアップJSONを選んでください。');}
+ e.target.value='';
+};
+load();$('recordDate').value=today();render();
+})();
+</script>
+</body>
+</html>
